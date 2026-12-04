@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -408,7 +409,7 @@ def test_child_environment_puts_checkout_src_on_pythonpath(checkout, tmp_path, m
 
     monkeypatch.setenv("PYTHONPATH", "/opt/extra")
     cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
-    assert seen["env"]["PYTHONPATH"] == f"{checkout / 'src'}:/opt/extra"
+    assert seen["env"]["PYTHONPATH"] == f"{checkout / 'src'}{os.pathsep}/opt/extra"
     assert seen["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 
 
