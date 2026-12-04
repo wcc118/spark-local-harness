@@ -12,8 +12,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -24,6 +25,8 @@ EXIT_CONTRACT = 65  # matches the local worker's precondition/contract exit
 
 WRITE_TOOLS = frozenset({"Edit", "Write", "MultiEdit", "NotebookEdit"})
 REQUIRED_ROLES = ("coder", "reviewer", "investigator", "test_designer")
+VERDICT_ROLE = "reviewer"
+VALID_VERDICTS = ("APPROVE", "REQUEST_CHANGES")
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -51,6 +54,67 @@ class RunResult:
     cost_usd: float | None
     result_text: str
     run_dir: Path
+    verdict: str | None = None
+    findings: list | None = None
+
+
+@dataclass(frozen=True)
+class VerdictExtraction:
+    """Outcome of parsing a reviewer's final JSON verdict object."""
+
+    status: str  # "ok", "malformed-verdict" or "ambiguous-verdict"
+    verdict: str | None
+    findings: list | None
+    candidates: list[dict] = field(default_factory=list)
+    reason: str = ""
+
+
+# Only whitespace or a closing code fence may follow the final verdict object.
+_TRAILER = re.compile(r"\s*(```\s*)?\Z")
+
+
+def _verdict_candidates(text: str) -> tuple[list[dict], int]:
+    """Return top-level JSON objects with a "verdict" key, and where the last one ends."""
+    decoder = json.JSONDecoder()
+    candidates: list[dict] = []
+    last_end = -1
+    pos = text.find("{")
+    while pos != -1:
+        try:
+            obj, end = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError:
+            pos = text.find("{", pos + 1)
+            continue
+        if isinstance(obj, dict) and "verdict" in obj:
+            candidates.append(obj)
+            last_end = end
+        # Skip past the whole object so nested objects are not counted separately.
+        pos = text.find("{", end)
+    return candidates, last_end
+
+
+def extract_verdict(text: str) -> VerdictExtraction:
+    """Parse the reviewer verdict; anything but a final, known verdict fails closed."""
+    candidates, last_end = _verdict_candidates(text)
+
+    def malformed(reason: str) -> VerdictExtraction:
+        return VerdictExtraction("malformed-verdict", None, None, candidates, reason)
+
+    if not candidates:
+        return malformed("no verdict object found")
+    if not _TRAILER.match(text, last_end):
+        return malformed("text does not end with the verdict object")
+    last = candidates[-1]
+    verdict = last.get("verdict")
+    if verdict not in VALID_VERDICTS:
+        return malformed("unknown verdict value")
+    findings = last.get("findings", [])
+    if not isinstance(findings, list):
+        return malformed("findings is not a list")
+    if len(candidates) > 1:
+        return VerdictExtraction("ambiguous-verdict", verdict, findings, candidates,
+                                 "more than one verdict object; last one used")
+    return VerdictExtraction("ok", verdict, findings, candidates)
 
 
 def load_profile(path: Path) -> dict[str, RoleSpec]:
@@ -182,6 +246,9 @@ def run_role(
             "num_turns": result.num_turns,
             "cost_usd": result.cost_usd,
         }
+        if spec.name == VERDICT_ROLE:
+            summary["verdict"] = result.verdict
+            summary["findings"] = result.findings
         (run_dir / "summary.json").write_text(
             json.dumps(summary, indent=2) + "\n", encoding="utf-8"
         )
@@ -222,7 +289,33 @@ def run_role(
     )
     if proc.returncode != 0 or payload.get("is_error"):
         return finish(EXIT_FAILED, str(payload.get("subtype") or "error"), **extra)
+    if spec.name == VERDICT_ROLE:
+        return _finish_verdict(extract_verdict(extra["result_text"]), run_dir, finish, extra)
     return finish(EXIT_OK, "success", **extra)
+
+
+def _finish_verdict(
+    parsed: VerdictExtraction,
+    run_dir: Path,
+    finish: Callable[..., RunResult],
+    extra: dict,
+) -> RunResult:
+    """Record every candidate, then map the parse outcome to an exit code."""
+    (run_dir / "verdict.json").write_text(
+        json.dumps({
+            "status": parsed.status,
+            "reason": parsed.reason,
+            "verdict": parsed.verdict,
+            "findings": parsed.findings,
+            "candidates": parsed.candidates,
+        }, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    extra = dict(extra, verdict=parsed.verdict, findings=parsed.findings)
+    if parsed.status == "ok":
+        return finish(EXIT_OK, "success", **extra)
+    # Malformed and ambiguous verdicts are never treated as approval.
+    return finish(EXIT_CONTRACT, parsed.status, **extra)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -251,6 +344,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "model": result.model,
         "run_dir": str(result.run_dir),
         "result_text": result.result_text,
+        "verdict": result.verdict,
+        "findings": result.findings,
     }, indent=2))
     return result.exit_code
 

@@ -17,7 +17,8 @@ pathlib.Path(os.environ["STUB_LOG"]).write_text(
     json.dumps({{"argv": sys.argv[1:], "stdin": sys.stdin.read()}})
 )
 mode = os.environ.get("STUB_MODE", "ok")
-ok = {{"type": "result", "subtype": "success", "is_error": False, "result": "done",
+ok = {{"type": "result", "subtype": "success", "is_error": False,
+      "result": os.environ.get("STUB_RESULT", "done"),
       "session_id": "sess-1", "num_turns": 2, "total_cost_usd": 0.01}}
 if mode == "ok":
     print(json.dumps(ok))
@@ -210,6 +211,98 @@ def test_cli_main_returns_run_exit_code(checkout, stub, tmp_path, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["role"] == "investigator"
     assert out["model"] == "claude-haiku-5-5"
+
+
+# --- reviewer verdict extraction ---------------------------------------------
+
+def _review(checkout, stub, tmp_path, monkeypatch, text: str):
+    monkeypatch.setenv("STUB_RESULT", text)
+    run_dir = tmp_path / "run"
+    spec = _spec("reviewer", may_write_checkout=False, allowed_tools=("Read",))
+    result = cr.run_role(spec, checkout, "review", run_dir, claude_bin=str(stub))
+    summary = json.loads((run_dir / "summary.json").read_text())
+    return result, summary, run_dir
+
+
+@pytest.mark.parametrize("verdict", ["APPROVE", "REQUEST_CHANGES"])
+def test_reviewer_final_verdict_is_extracted_into_summary(
+    checkout, stub, tmp_path, monkeypatch, verdict
+):
+    findings = [{"file": "a.txt", "summary": "nit"}]
+    text = "Looked at a.txt.\n\n" + json.dumps({"verdict": verdict, "findings": findings})
+    result, summary, _ = _review(checkout, stub, tmp_path, monkeypatch, text)
+    assert result.exit_code == cr.EXIT_OK
+    assert result.status == "success"
+    assert result.verdict == verdict
+    assert result.findings == findings
+    assert summary["verdict"] == verdict
+    assert summary["findings"] == findings
+
+
+def test_reviewer_verdict_inside_trailing_code_fence_is_accepted(
+    checkout, stub, tmp_path, monkeypatch
+):
+    text = 'Review done.\n```json\n{"verdict": "APPROVE", "findings": []}\n```\n'
+    result, summary, _ = _review(checkout, stub, tmp_path, monkeypatch, text)
+    assert result.exit_code == cr.EXIT_OK
+    assert summary["verdict"] == "APPROVE"
+    assert summary["findings"] == []
+
+
+@pytest.mark.parametrize("text", [
+    "Looks good to me, APPROVE.",
+    '{"verdict": "LGTM", "findings": []}',
+    '{"verdict": "approve", "findings": []}',
+    '{"verdict": "APPROVE", "findings": "none"}',
+    '{"verdict": "APPROVE", "findings": []}\nActually, wait, more text.',
+    '{"verdict": "APPROVE", "findings": [',
+])
+def test_reviewer_without_valid_final_verdict_is_malformed_not_approval(
+    checkout, stub, tmp_path, monkeypatch, text
+):
+    result, summary, run_dir = _review(checkout, stub, tmp_path, monkeypatch, text)
+    assert result.exit_code == cr.EXIT_CONTRACT
+    assert result.status == "malformed-verdict"
+    assert result.verdict is None
+    assert summary["status"] == "malformed-verdict"
+    assert summary["verdict"] is None
+    assert json.loads((run_dir / "verdict.json").read_text())["status"] == "malformed-verdict"
+
+
+def test_reviewer_with_multiple_verdicts_uses_last_and_is_ambiguous(
+    checkout, stub, tmp_path, monkeypatch
+):
+    first = {"verdict": "APPROVE", "findings": []}
+    last = {"verdict": "REQUEST_CHANGES", "findings": [{"summary": "bug"}]}
+    text = f"Draft: {json.dumps(first)}\nFinal:\n{json.dumps(last)}"
+    result, summary, run_dir = _review(checkout, stub, tmp_path, monkeypatch, text)
+    assert result.exit_code == cr.EXIT_CONTRACT
+    assert result.status == "ambiguous-verdict"
+    assert result.verdict == "REQUEST_CHANGES"
+    assert summary["verdict"] == "REQUEST_CHANGES"
+    assert summary["findings"] == last["findings"]
+    recorded = json.loads((run_dir / "verdict.json").read_text())
+    assert recorded["candidates"] == [first, last]
+
+
+def test_nested_verdict_key_is_not_counted_as_separate_candidate():
+    text = json.dumps({"verdict": "APPROVE", "findings": [{"verdict": "x"}]})
+    parsed = cr.extract_verdict(text)
+    assert parsed.status == "ok"
+    assert len(parsed.candidates) == 1
+
+
+@pytest.mark.parametrize("role", ["coder", "test_designer", "investigator"])
+def test_non_reviewer_roles_ignore_verdict_text(checkout, stub, tmp_path, monkeypatch, role):
+    monkeypatch.setenv("STUB_RESULT", "no verdict here")
+    run_dir = tmp_path / "run"
+    result = cr.run_role(_spec(role), checkout, "task", run_dir, claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_OK
+    assert result.status == "success"
+    assert result.verdict is None
+    summary = json.loads((run_dir / "summary.json").read_text())
+    assert "verdict" not in summary and "findings" not in summary
+    assert not (run_dir / "verdict.json").exists()
 
 
 # --- opt-in memory ----------------------------------------------------------
