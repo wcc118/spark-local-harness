@@ -123,8 +123,10 @@ def build_command(
         "--permission-mode", "dontAsk",
         "--max-budget-usd", f"{spec.max_budget_usd:.2f}",
         "--no-session-persistence",
-        # Load only project settings: user-level CLAUDE.md, hooks and allow rules must not reach workers.
-        "--setting-sources", "project",
+        # No user, project or local settings: user CLAUDE.md, hooks, allow rules and the checkout's
+        # own .claude/settings*.json must not widen the role allowlist. Only --allowedTools applies.
+        "--setting-sources", "",
+        "--strict-mcp-config",
         "--allowedTools", *allowed,
     ]
     if spec.disallowed_tools:
