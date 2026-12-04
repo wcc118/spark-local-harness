@@ -368,3 +368,16 @@ def test_ambiguous_verdict_never_exposes_a_verdict_even_when_last_is_approve(tmp
     record = json.loads((run_dir / "verdict.json").read_text())
     assert record["verdict"] is None
     assert [c["verdict"] for c in record["candidates"]] == ["REQUEST_CHANGES", "APPROVE"]
+
+
+def test_truncated_outer_object_cannot_expose_a_nested_approve():
+    text = ('{"verdict": "REQUEST_CHANGES", "findings": '
+            '[{"verdict": "APPROVE", "findings": []}')
+    parsed = cr.extract_verdict(text)
+    assert parsed.status == "malformed-verdict"
+    assert parsed.verdict is None
+
+
+def test_stray_brace_in_prose_fails_closed_not_approved():
+    text = 'Note: use {x later.\n{"verdict": "APPROVE", "findings": []}'
+    assert cr.extract_verdict(text).status == "malformed-verdict"

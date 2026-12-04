@@ -73,16 +73,22 @@ class VerdictExtraction:
 _TRAILER = re.compile(r"\s*(```\s*)?\Z")
 
 
-def _verdict_candidates(text: str) -> tuple[list[dict], int]:
-    """Return top-level JSON objects with a "verdict" key, and where the last one ends."""
+def _verdict_candidates(text: str) -> tuple[list[dict], int, bool]:
+    """Return top-level verdict objects, where the last one ends, and whether any '{' failed to decode.
+
+    A '{' that does not decode may hide a nested verdict-shaped object, so the caller must
+    treat any such failure as malformed rather than resuming inside it.
+    """
     decoder = json.JSONDecoder()
     candidates: list[dict] = []
     last_end = -1
+    broken = False
     pos = text.find("{")
     while pos != -1:
         try:
             obj, end = decoder.raw_decode(text, pos)
         except json.JSONDecodeError:
+            broken = True
             pos = text.find("{", pos + 1)
             continue
         if isinstance(obj, dict) and "verdict" in obj:
@@ -90,16 +96,18 @@ def _verdict_candidates(text: str) -> tuple[list[dict], int]:
             last_end = end
         # Skip past the whole object so nested objects are not counted separately.
         pos = text.find("{", end)
-    return candidates, last_end
+    return candidates, last_end, broken
 
 
 def extract_verdict(text: str) -> VerdictExtraction:
     """Parse the reviewer verdict; anything but a final, known verdict fails closed."""
-    candidates, last_end = _verdict_candidates(text)
+    candidates, last_end, broken = _verdict_candidates(text)
 
     def malformed(reason: str) -> VerdictExtraction:
         return VerdictExtraction("malformed-verdict", None, None, candidates, reason)
 
+    if broken:
+        return malformed("undecodable JSON fragment; a nested verdict cannot be ruled out")
     if not candidates:
         return malformed("no verdict object found")
     if not _TRAILER.match(text, last_end):
@@ -113,7 +121,7 @@ def extract_verdict(text: str) -> VerdictExtraction:
         return malformed("findings is not a list")
     if len(candidates) > 1:
         return VerdictExtraction("ambiguous-verdict", verdict, findings, candidates,
-                                 "more than one verdict object; last one used")
+                                 "more than one verdict object; last one recorded but not exposed")
     return VerdictExtraction("ok", verdict, findings, candidates)
 
 
