@@ -381,3 +381,18 @@ def test_truncated_outer_object_cannot_expose_a_nested_approve():
 def test_stray_brace_in_prose_fails_closed_not_approved():
     text = 'Note: use {x later.\n{"verdict": "APPROVE", "findings": []}'
     assert cr.extract_verdict(text).status == "malformed-verdict"
+
+
+def test_repeated_verdict_key_in_one_object_is_malformed_not_approve():
+    text = '{"verdict": "REQUEST_CHANGES", "verdict": "APPROVE", "findings": []}'
+    parsed = cr.extract_verdict(text)
+    assert parsed.status == "malformed-verdict"
+    assert parsed.verdict is None
+
+
+def test_mixed_candidates_report_ambiguous_even_when_last_is_invalid():
+    text = ('{"verdict": "APPROVE", "findings": []}\n'
+            '{"verdict": "MAYBE", "findings": []}')
+    parsed = cr.extract_verdict(text)
+    assert parsed.status == "ambiguous-verdict"
+    assert parsed.verdict is None

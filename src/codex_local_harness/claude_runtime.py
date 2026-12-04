@@ -73,13 +73,24 @@ class VerdictExtraction:
 _TRAILER = re.compile(r"\s*(```\s*)?\Z")
 
 
+DUPLICATE_VERDICT_KEY = "__duplicate_verdict_key__"
+
+
+def _object_with_duplicate_marker(pairs: list[tuple[str, object]]) -> dict:
+    """Build an object, flagging a repeated "verdict" key instead of silently keeping the last."""
+    obj = dict(pairs)
+    if sum(1 for key, _ in pairs if key == "verdict") > 1:
+        obj[DUPLICATE_VERDICT_KEY] = True
+    return obj
+
+
 def _verdict_candidates(text: str) -> tuple[list[dict], int, bool]:
     """Return top-level verdict objects, where the last one ends, and whether any '{' failed to decode.
 
     A '{' that does not decode may hide a nested verdict-shaped object, so the caller must
     treat any such failure as malformed rather than resuming inside it.
     """
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(object_pairs_hook=_object_with_duplicate_marker)
     candidates: list[dict] = []
     last_end = -1
     broken = False
@@ -113,15 +124,18 @@ def extract_verdict(text: str) -> VerdictExtraction:
     if not _TRAILER.match(text, last_end):
         return malformed("text does not end with the verdict object")
     last = candidates[-1]
+    if any(c.get(DUPLICATE_VERDICT_KEY) for c in candidates):
+        return malformed("verdict object repeats the verdict key")
+    if len(candidates) > 1:
+        # Not approvable: the last object is recorded for audit but not exposed.
+        return VerdictExtraction("ambiguous-verdict", None, None, candidates,
+                                 "more than one verdict object; last one recorded but not exposed")
     verdict = last.get("verdict")
     if verdict not in VALID_VERDICTS:
         return malformed("unknown verdict value")
     findings = last.get("findings", [])
     if not isinstance(findings, list):
         return malformed("findings is not a list")
-    if len(candidates) > 1:
-        return VerdictExtraction("ambiguous-verdict", verdict, findings, candidates,
-                                 "more than one verdict object; last one recorded but not exposed")
     return VerdictExtraction("ok", verdict, findings, candidates)
 
 
