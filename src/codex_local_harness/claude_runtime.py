@@ -83,7 +83,11 @@ def load_profile(path: Path) -> dict[str, RoleSpec]:
     return specs
 
 
-MEMORY_TOOLS = ("mcp__memory__search_memory", "mcp__memory__get_memory")
+MEMORY_TOOLS = (
+    "mcp__memory__search_memory",
+    "mcp__memory__get_memory",
+    "mcp__memory__record_memory_use",
+)
 MEMORY_PREAMBLE = (
     "Before starting, search shared memory for lessons relevant to this task "
     "(search_memory, then get_memory for promising hits). Apply a lesson only if its "
@@ -124,7 +128,8 @@ def build_command(
         "--max-budget-usd", f"{spec.max_budget_usd:.2f}",
         "--no-session-persistence",
         # No user, project or local settings: user CLAUDE.md, hooks, allow rules and the checkout's
-        # own .claude/settings*.json must not widen the role allowlist. Only --allowedTools applies.
+        # own .claude/settings*.json cannot widen the role allowlist. Claude Code still runs some
+        # read-only commands on its own and managed policy still applies, so this is not a full sandbox.
         "--setting-sources", "",
         "--strict-mcp-config",
         "--allowedTools", *allowed,

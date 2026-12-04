@@ -242,3 +242,12 @@ def test_memory_enabled_without_config_is_rejected(tmp_path):
     p.write_text(json.dumps({"memory": {"enabled": True, "mcp_config": None}}))
     with pytest.raises(ValueError, match="no mcp_config"):
         cr.load_memory(p)
+
+
+def test_memory_preamble_tools_are_all_allowed_when_memory_enabled(tmp_path):
+    settings = cr.MemorySettings(enabled=True, mcp_config=tmp_path / "mcp.json")
+    argv = cr.build_command(_spec(), "claude", settings)
+    allowed = argv[argv.index("--allowedTools") + 1:argv.index("--disallowedTools")]
+    for tool in ("mcp__memory__search_memory", "mcp__memory__get_memory",
+                 "mcp__memory__record_memory_use"):
+        assert tool in allowed
