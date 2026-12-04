@@ -1,0 +1,29 @@
+{
+  "pilot": 2,
+  "arm": "B",
+  "run": "pilot-2-B-20261204T055110Z",
+  "coder_status": "success",
+  "coder_cost": 0.0635241,
+  "coder_text": "When a role run times out, it now keeps whatever output it had produced instead of dropping it. Both test files pass: `tests/pilot/test_pilot_2.py` (1 test) and `tests/test_claude_runtime.py` (39 tests).\n\nThe fix is in `run_role` in `src/codex_local_harness/claude_runtime.py`. On a timeout, it now writes the output captured so far to `stdout.partial` and `stderr.partial` in the run directory, then returns the `timeout` result as before. If that output arrives as bytes rather than text, it is converted to text first. If there is none, an empty file is written. I didn't edit any tests, and the change is uncommitted.\n\napplied: none",
+  "head": "f79127d51f5e0eab5e13565163acd392604603ec",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.02s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.70s",
+  "review_status": "success",
+  "review_cost": 0.09264879999999999,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0,
+  "unmatched_citations": [
+    "none"
+  ],
+  "matched_citations": [],
+  "judgments": {},
+  "judge_cost": 0
+}

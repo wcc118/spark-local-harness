@@ -1,0 +1,23 @@
+{
+  "pilot": 1,
+  "arm": "A",
+  "run": "pilot-1-A-20261204T054202Z",
+  "coder_status": "success",
+  "coder_cost": 0.08126789999999999,
+  "coder_text": "`run_role` now refuses a checkout that isn't a git repository: it returns `EXIT_CONTRACT` with status `not-a-git-checkout` and never calls the model. Both required test runs pass: `tests/pilot/test_pilot_1.py` (1 passed) and `tests/test_claude_runtime.py` (39 passed).\n\n**Change** (only `src/codex_local_harness/claude_runtime.py`, left uncommitted):\n- **New helper `_is_git_checkout`:** it checks that the path is a directory and that `git rev-parse --is-inside-work-tree` succeeds and prints `true`.\n- **New check in `run_role`:** it runs this helper before the existing dirty-checkout check. Before, a plain directory made `_git_status` crash with `CalledProcessError`; now it finishes as a normal contract refusal and writes `summary.json` like the other refusals.\n\nOne limitation: a plain directory nested inside another git repository still counts as a git checkout, because that git command looks at parent directories too.",
+  "head": "23b481a67f2dc6fc57b9e9f25ca9d6a907e749db",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.02s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.82s",
+  "review_status": "success",
+  "review_cost": 0.2342118,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0
+}

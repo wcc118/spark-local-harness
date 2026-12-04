@@ -1,0 +1,24 @@
+pilot arm first accept verdict              cost  citations(matched/unmatched) judged
+    1   A  True   True APPROVE            0.3155  0/0 {}
+    1   B  True   True APPROVE             0.371  0/0 {}
+    2   A  True   True APPROVE            0.1588  0/0 {}
+    2   B  True   True APPROVE            0.1562  0/0 {}
+    3   A  True   True APPROVE            0.2743  0/0 {}
+    3   B  True   True APPROVE            0.2362  0/0 {}
+    4   A  True   True APPROVE            0.1763  0/0 {}
+    4   B  True   True APPROVE            0.2583  0/0 {}
+    5   A  True   True APPROVE            0.1654  0/0 {}
+    5   B  True   True APPROVE            0.1759  0/0 {}
+    6   A  True   True APPROVE            0.2992  0/0 {}
+    6   B  True   True APPROVE            0.3569  0/0 {}
+    7   A  True   True APPROVE            0.1384  0/0 {}
+    7   B  True   True APPROVE            0.1556  0/0 {}
+    8   A  True   True APPROVE            0.2292  0/0 {}
+    8   B  True   True APPROVE            0.2407  0/0 {}
+
+arm A: runs=8 first_pass=8 total_cost_usd=1.7571
+
+arm B: runs=8 first_pass=8 total_cost_usd=1.9508
+
+B citations matched=0 judged=0 matching=0 precision=n/a runs_citing=0/8
+unmatched citations (excluding 'none'): 0

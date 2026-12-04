@@ -1,0 +1,23 @@
+{
+  "pilot": 8,
+  "arm": "A",
+  "run": "pilot-8-A-20261204T061037Z",
+  "coder_status": "success",
+  "coder_cost": 0.0807178,
+  "coder_text": "An empty reviewer result now fails with its own status, `empty-result`, instead of being reported as `malformed-verdict`. It still exits with `EXIT_CONTRACT` (65) and still gives no verdict, so it can never count as approval.\n\nThe change is in `extract_verdict` in `src/codex_local_harness/claude_runtime.py`. When the result text is empty, it stops before any JSON parsing and returns `empty-result` with the reason \"reviewer returned no result text\". Because the check is in the parser, the new status is also written to the run's `verdict.json`. Text that is only whitespace counts as empty too. I also updated the comment listing the possible statuses and the one on the failure path.\n\nBoth test runs pass: `tests/pilot/test_pilot_8.py` (1 test) and `tests/test_claude_runtime.py` (39 tests). The changes are uncommitted.",
+  "head": "c45a7299e91b5607997e19f999042a83af5ac6b2",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.04s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.70s",
+  "review_status": "success",
+  "review_cost": 0.14851400000000003,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0
+}

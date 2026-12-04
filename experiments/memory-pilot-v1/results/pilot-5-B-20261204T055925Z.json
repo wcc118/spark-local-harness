@@ -1,0 +1,29 @@
+{
+  "pilot": 5,
+  "arm": "B",
+  "run": "pilot-5-B-20261204T055925Z",
+  "coder_status": "success",
+  "coder_cost": 0.070315,
+  "coder_text": "Refused runs no longer write `packet.md`, so a run turned away for a dirty checkout leaves no task text behind (issue #285).\n\n**Change** (`src/codex_local_harness/claude_runtime.py`, in `run_role`): `packet.md` used to be written before the dirty-checkout check. I moved that write to after the check, so it only happens for runs that actually start. The memory preamble is still added first, so the saved packet and the text sent to the child process are unchanged.\n\n**Tests:**\n- `python3 -m pytest -q tests/pilot/test_pilot_5.py`: 1 passed\n- `python3 -m pytest -q tests/test_claude_runtime.py`: 39 passed\n\nThe change is uncommitted, as asked.\n\napplied: none",
+  "head": "76667cf3ecf746f33919beafcb1845f149487584",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.03s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.76s",
+  "review_status": "success",
+  "review_cost": 0.10558399999999998,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0,
+  "unmatched_citations": [
+    "none"
+  ],
+  "matched_citations": [],
+  "judgments": {},
+  "judge_cost": 0
+}

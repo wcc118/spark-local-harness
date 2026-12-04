@@ -1,0 +1,23 @@
+{
+  "pilot": 4,
+  "arm": "A",
+  "run": "pilot-4-A-20261204T055848Z",
+  "coder_status": "success",
+  "coder_cost": 0.06829589999999999,
+  "coder_text": "I fixed the ordering in `extract_verdict` (`src/codex_local_harness/claude_runtime.py`). Output with more than one verdict object is now reported as `ambiguous-verdict` even when text follows the last object, instead of being rejected as `malformed-verdict`.\n\nThe checks now run in this order:\n1. Undecodable JSON \u2192 malformed\n2. No verdict object \u2192 malformed\n3. A verdict object that repeats the `verdict` key \u2192 malformed\n4. More than one verdict object \u2192 ambiguous, with no verdict exposed\n5. Text after the last verdict object \u2192 malformed\n6. Then the existing checks on the verdict value and the findings list.\n\nThe repeated-key check now also runs before the trailing-text check. That way, multiple verdict objects that include a repeated key are still reported as malformed, which matches the old result. The visible change from this is the reason text: if an output has both a repeated key and trailing text, the reason now names the repeated key rather than the trailing text. Either way it's still rejected.\n\nBoth test runs pass: `tests/pilot/test_pilot_4.py` (1 test) and `tests/test_claude_runtime.py` (39 tests). The changes are left uncommitted.",
+  "head": "bd1208c1448889637c5eba507c3547065901f861",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.01s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.69s",
+  "review_status": "success",
+  "review_cost": 0.10802,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0
+}

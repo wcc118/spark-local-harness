@@ -1,0 +1,23 @@
+{
+  "pilot": 5,
+  "arm": "A",
+  "run": "pilot-5-A-20261204T055956Z",
+  "coder_status": "success",
+  "coder_cost": 0.0610686,
+  "coder_text": "I fixed issue #285: runs refused because the checkout has uncommitted changes no longer write `packet.md`. Both test files pass: `tests/pilot/test_pilot_5.py` (1 passed) and `tests/test_claude_runtime.py` (39 passed).\n\n**Change** (in `run_role`, `src/codex_local_harness/claude_runtime.py`): the line that writes `packet.md` used to run before the uncommitted-changes check. I moved it to just after that check. Refused runs still write `summary.json` with status `dirty-checkout`, but the task text is no longer saved to disk.\n\nRuns that go ahead still get `packet.md`, with the memory preamble added when memory is on, before the `claude` process starts. Nothing under `tests/` was edited, and the change is uncommitted.",
+  "head": "f308a5e704865e4d0c21b31f0e88d50674c0417c",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.03s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.81s",
+  "review_status": "success",
+  "review_cost": 0.10435720000000001,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0
+}

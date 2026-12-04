@@ -1,0 +1,29 @@
+{
+  "pilot": 1,
+  "arm": "B",
+  "run": "pilot-1-B-20261204T054746Z",
+  "coder_status": "success",
+  "coder_cost": 0.0835285,
+  "coder_text": "`run_role` now refuses a directory that isn't a git checkout, with exit code `EXIT_CONTRACT` and status `not-a-git-checkout`, before it calls the model. Both test files pass: `tests/pilot/test_pilot_1.py` (1 passed) and `tests/test_claude_runtime.py` (39 passed).\n\n**Change**, all in `src/codex_local_harness/claude_runtime.py`:\n- **New check:** a helper, `_is_git_checkout`, checks that the path is a directory and that `git rev-parse --is-inside-work-tree` succeeds and prints `true`.\n- **Order in `run_role`:** this check runs before the dirty-checkout check. Before, `git status` crashed with an uncaught `CalledProcessError` on a plain directory.\n- **Refusal output:** like the other refusals, it goes through `finish`, so it writes `summary.json` and returns that status.\n\nA folder inside a git repo also counts as a checkout; it doesn't have to be the repo's top folder.\n\nI ran pytest from the `src/codex_local_harness` folder, passing the test files' full paths, not from the checkout root. My first attempt, which changed to the root first, was blocked by permissions. The changes are uncommitted.\n\napplied: none",
+  "head": "a02bfac9e7b5b2150b1555d6c372442fa3ce54d2",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.02s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.79s",
+  "review_status": "success",
+  "review_cost": 0.2874982,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0,
+  "unmatched_citations": [
+    "none"
+  ],
+  "matched_citations": [],
+  "judgments": {},
+  "judge_cost": 0
+}

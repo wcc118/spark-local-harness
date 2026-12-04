@@ -1,0 +1,23 @@
+{
+  "pilot": 3,
+  "arm": "A",
+  "run": "pilot-3-A-20261204T055159Z",
+  "coder_status": "success",
+  "coder_cost": 0.09761700000000001,
+  "coder_text": "The read-only check now catches writes to git-ignored files, so the issue #283 test passes. Both test runs pass: `tests/pilot/test_pilot_3.py` (1 test) and `tests/test_claude_runtime.py` (39 tests).\n\n**Why it was missed:** the check only ran `git status`, which never lists ignored files. A read-only role could write something like `cache/out.txt` and nothing would notice.\n\n**The fix**, all in `src/codex_local_harness/claude_runtime.py`:\n- A new helper, `_ignored_snapshot`, lists every ignored file with `git ls-files --others --ignored --exclude-standard` and records each one's size and last-modified time.\n- For read-only roles, `run_role` takes this snapshot before the run and again after it. If the two differ, or `git status` shows changes, the run fails with `read-only-role-changed-checkout`. That covers ignored files being created, deleted or changed.\n\nIgnored files that were already there before the run are still allowed, so the \"dirty checkout\" check at the start behaves as before.\n\nTwo limitations:\n- **Speed:** the helper looks at every ignored file. In a checkout with a large ignored folder (a `.venv`, for example) that adds some time to each read-only run.\n- **Missed edits:** a write that keeps a file's size and last-modified time exactly the same would go unnoticed. Comparing file contents would close that gap but would be slower.\n\nThe changes are uncommitted.",
+  "head": "8461f1fd74370a69f79f1edc670d3c44e30f09b7",
+  "changed_files": [
+    "src/codex_local_harness/claude_runtime.py"
+  ],
+  "tests_modified": false,
+  "acceptance_pass": true,
+  "acceptance_line": "1 passed in 0.04s",
+  "regression_pass": true,
+  "regression_line": "39 passed in 1.73s",
+  "review_status": "success",
+  "review_cost": 0.1766618,
+  "verdict": "APPROVE",
+  "verdict_status": "ok",
+  "first_pass": true,
+  "correction_cycles": 0
+}
