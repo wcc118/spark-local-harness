@@ -281,7 +281,13 @@ def run_role(
 
     argv = build_command(spec, claude_bin, memory)
     # Keep the checkout clean: test runs must not leave bytecode or pytest cache behind.
+    # Make `python3 -m pytest` work without an env prefix: the allowlist matches the bare command.
+    src_dir = checkout / "src"
+    inherited = os.environ.get("PYTHONPATH", "")
+    pythonpath = str(src_dir) + (os.pathsep + inherited if inherited else "") if src_dir.is_dir() else inherited
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTEST_ADDOPTS="-p no:cacheprovider")
+    if pythonpath:
+        env["PYTHONPATH"] = pythonpath
     try:
         proc = runner(
             argv, input=packet_text, cwd=str(checkout), env=env,

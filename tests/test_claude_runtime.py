@@ -396,3 +396,29 @@ def test_mixed_candidates_report_ambiguous_even_when_last_is_invalid():
     parsed = cr.extract_verdict(text)
     assert parsed.status == "ambiguous-verdict"
     assert parsed.verdict is None
+
+
+def test_child_environment_puts_checkout_src_on_pythonpath(checkout, tmp_path, monkeypatch):
+    (checkout / "src").mkdir()
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.setenv("PYTHONPATH", "/opt/extra")
+    cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
+    assert seen["env"]["PYTHONPATH"] == f"{checkout / 'src'}:/opt/extra"
+    assert seen["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
+
+
+def test_child_environment_without_src_leaves_pythonpath_alone(checkout, tmp_path, monkeypatch):
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
+    assert "PYTHONPATH" not in seen["env"] or seen["env"]["PYTHONPATH"] == ""
