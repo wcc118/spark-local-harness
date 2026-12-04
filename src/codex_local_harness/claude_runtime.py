@@ -123,6 +123,8 @@ def build_command(
         "--permission-mode", "dontAsk",
         "--max-budget-usd", f"{spec.max_budget_usd:.2f}",
         "--no-session-persistence",
+        # Load only project settings: user-level CLAUDE.md, hooks and allow rules must not reach workers.
+        "--setting-sources", "project",
         "--allowedTools", *allowed,
     ]
     if spec.disallowed_tools:

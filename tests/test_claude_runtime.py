@@ -119,6 +119,7 @@ def test_build_command_is_headless_bounded_and_tool_scoped():
     assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     assert argv[argv.index("--max-budget-usd") + 1] == "1.00"
     assert "--no-session-persistence" in argv
+    assert argv[argv.index("--setting-sources") + 1] == "project"
     allowed = argv[argv.index("--allowedTools") + 1:argv.index("--disallowedTools")]
     assert allowed == ["Read", "Edit", "Bash(git status:*)"]
     assert argv[argv.index("--disallowedTools") + 1] == "Bash(gh:*)"
