@@ -1,0 +1,40 @@
+{
+  "query": "timeout partial output worker run",
+  "hits": [
+    {
+      "id": "memory:81891ecf2bed04c63e892932349e8614",
+      "title": "Optional memory recall is deployed; total timeout and efficacy are separate claims",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Recall remains off by default. Live helper smoke is connectivity evidence, not a worker-quality comparison."
+    },
+    {
+      "id": "memory:7b61ed90b6ac8493dd54ccdb92573f45",
+      "title": "Memory tool availability ≠ lesson retrieval or application benefit",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Four fresh Qwen Coder-Next attempts, one sample per condition, three timed-out sessions with partial telemetry."
+    },
+    {
+      "id": "memory:158adb8e19ce99ce8df049f951d105dc",
+      "title": "Long-prompt serving pilot favored Coder-Next; eight 27B requests hit timeouts",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "One exploratory trial per concurrency level; single resident FP8 model."
+    },
+    {
+      "id": "memory:7bc99fbf4df9433122896582b916dd4f",
+      "title": "codex-local-harness: PR publication can prematurely close parent issues",
+      "status": "active",
+      "project": "codex-local-harness",
+      "conditions": "One historical publisher incident. Current publisher implementation was not audited; do not assume the defect persists."
+    },
+    {
+      "id": "memory:031fe8baf2f3272963067a6772c54bc8",
+      "title": "The oracle result contract now enforces that check scripts output a JSON object with boolean ok",
+      "status": "active",
+      "project": "wcc118/oracles",
+      "conditions": "oracle result contract."
+    }
+  ]
+}

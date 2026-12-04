@@ -1,0 +1,40 @@
+{
+  "query": "worker checkout not a git repository validation",
+  "hits": [
+    {
+      "id": "memory:830fa4c08d525d425793a28398110a45",
+      "title": "codex-local-harness: Worker checkout can have stale origin/main ref",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Observed in isolated coder run 20261024T214548Z-138612 while implementing issue239; source of stale ref not yet diagnosed. Worker HEAD itself was on the correct issue branch."
+    },
+    {
+      "id": "memory:6108b8e095a3cce0cb0e49be47285502",
+      "title": "Harness audit rejects tool calls, causing REVIEW_INCOMPLETE despite approval",
+      "status": "active",
+      "project": "wcc118/openfoam",
+      "conditions": "Observed installed harness behavior 2026-10-25. This is operational evidence, not permission to bypass audit or claim that all scratch use is universally forbidden."
+    },
+    {
+      "id": "memory:dd36ed93b9a1712e1f8e9c1253ccbb4d",
+      "title": "Reviewer-lane packets: any rm, a repeated result marker, or a loop discards the whole review",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Single orchestrator session, one reviewer model and runtime; a small sample, not a failure rate."
+    },
+    {
+      "id": "memory:3eb67700192efc984ab8244a30cc9e4e",
+      "title": "Isolated workers need explicit MCP config, not just registration",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Installed OpenCode 1.18.21 and Qwen Code native worker. Policy resolution verified on host."
+    },
+    {
+      "id": "memory:f713849b374d336bc0c27f3cd9d8d434",
+      "title": "/tmp access failure: stage OpenFOAM input artifacts for workers",
+      "status": "active",
+      "project": "wcc118/openfoam",
+      "conditions": "Installed codex-local-coder qwen-code isolated checkout runtime on Spark; worker failure acknowledged."
+    }
+  ]
+}

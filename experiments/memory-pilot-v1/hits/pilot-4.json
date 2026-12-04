@@ -1,0 +1,33 @@
+{
+  "query": "verdict ambiguous malformed reviewer JSON parsing",
+  "hits": [
+    {
+      "id": "memory:97f86bb52a1873e5508290734d372e1b",
+      "title": "Malformed JSON review head rejects valid approval; copy verbatim",
+      "status": "active",
+      "project": "wcc118/openfoam",
+      "conditions": "Installed DeepSeek reviewer; first review incomplete, bounded retry requested."
+    },
+    {
+      "id": "memory:6710071e6a74802d1e70fa25b0da76d9",
+      "title": "Malformed reviewer result can contain useful findings without valid publication",
+      "status": "active",
+      "project": "codex-local-harness",
+      "conditions": "Historical DeepSeek reviewer incident 2026-09-26. No recommendation to weaken validation or automatically accept malformed outputs."
+    },
+    {
+      "id": "memory:b9a84e2e9b846157034b16eb58837ec2",
+      "title": "Reviewer run incorrectly claimed mistyped SHA, conflated test sources",
+      "status": "active",
+      "project": "openfoam",
+      "conditions": "Local DeepSeek review summaries and primary final review."
+    },
+    {
+      "id": "memory:0a075d5a426b150a80bcd5c5d21f296a",
+      "title": "Reviewing documentation/data-only preset patches",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Documentation and data-only review."
+    }
+  ]
+}

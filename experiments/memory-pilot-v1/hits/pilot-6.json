@@ -1,0 +1,40 @@
+{
+  "query": "verdict ambiguous malformed reviewer JSON parsing",
+  "hits": [
+    {
+      "id": "memory:031fe8baf2f3272963067a6772c54bc8",
+      "title": "The oracle result contract now enforces that check scripts output a JSON object with boolean ok",
+      "status": "active",
+      "project": "wcc118/oracles",
+      "conditions": "oracle result contract."
+    },
+    {
+      "id": "memory:6710071e6a74802d1e70fa25b0da76d9",
+      "title": "Malformed reviewer result can contain useful findings without valid publication",
+      "status": "active",
+      "project": "codex-local-harness",
+      "conditions": "Historical DeepSeek reviewer incident 2026-09-26. No recommendation to weaken validation or automatically accept malformed outputs."
+    },
+    {
+      "id": "memory:dd36ed93b9a1712e1f8e9c1253ccbb4d",
+      "title": "Reviewer-lane packets: any rm, a repeated result marker, or a loop discards the whole review",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Single orchestrator session, one reviewer model and runtime; a small sample, not a failure rate."
+    },
+    {
+      "id": "memory:b577a2391c8f83669cbaf9222e47a8f3",
+      "title": "One local replay repair improved observed checks but failed promotion; preserve rejection as learning evidence",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Single frozen snapshot, one attempt. Not a generalization estimate."
+    },
+    {
+      "id": "memory:f96d83e534d970169063cfa16ec1dade",
+      "title": "GPU memory setting now survives model swaps through verified portable release",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Spark installation observed 2026-11-01."
+    }
+  ]
+}

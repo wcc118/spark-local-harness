@@ -1,0 +1,103 @@
+{
+  "experiment": "memory-pilot-v1",
+  "protocol_file": "docs/memory-experiment.md",
+  "protocol_commit": "54ae9295fd43f5b1b7d7574574b4962b40c02a39",
+  "base_commit_at_freeze": "54ae9295fd43f5b1b7d7574574b4962b40c02a39",
+  "issues": {
+    "pilot-1": 281,
+    "pilot-2": 282,
+    "pilot-3": 283,
+    "pilot-4": 284,
+    "pilot-5": 285,
+    "pilot-6": 286,
+    "pilot-7": 287,
+    "pilot-8": 288
+  },
+  "acceptance_tests": {
+    "pilot-1": "tests/pilot/test_pilot_1.py",
+    "pilot-2": "tests/pilot/test_pilot_2.py",
+    "pilot-3": "tests/pilot/test_pilot_3.py",
+    "pilot-4": "tests/pilot/test_pilot_4.py",
+    "pilot-5": "tests/pilot/test_pilot_5.py",
+    "pilot-6": "tests/pilot/test_pilot_6.py",
+    "pilot-7": "tests/pilot/test_pilot_7.py",
+    "pilot-8": "tests/pilot/test_pilot_8.py"
+  },
+  "queries": {
+    "pilot-1": "worker checkout not a git repository validation",
+    "pilot-2": "timeout partial output worker run",
+    "pilot-3": "git status ignored files read-only checkout writes",
+    "pilot-4": "verdict ambiguous malformed reviewer JSON parsing",
+    "pilot-5": "worker completion acknowledgement run record",
+    "pilot-6": "verdict ambiguous malformed reviewer JSON parsing",
+    "pilot-7": "worker completion acknowledgement run record",
+    "pilot-8": "reviewer empty result contract failure"
+  },
+  "hits_sha256": {
+    "pilot-1": "c431ef063979a2a8804a4ff3fc2cc33f32a61d6e795305d2905a770d0b01c987",
+    "pilot-2": "6d668143925e0934a5561b1cf4add0549bf73e63e7e3b66fcc9342cc330fb4e2",
+    "pilot-3": "43a1b09ff483f39fedb62ccf698a5a4456a949a85b26d1ef4c05f812a0ac5c36",
+    "pilot-4": "35bbd6fb8d80a7bee665b3ae21d9092ee657ca967b3cf047d271055dd518d3c2",
+    "pilot-5": "30bd65be666bdc94e42118778d604e4ab14b2e5959fe99c32ca61f0787d38500",
+    "pilot-6": "6384ca3a8f9f2d5297bdd50bfde0ff7dfd84d8f78fdc919ed6a36e4b43fe7fe9",
+    "pilot-7": "30bd65be666bdc94e42118778d604e4ab14b2e5959fe99c32ca61f0787d38500",
+    "pilot-8": "10549eafe3847cea97e6e46411b1ed89735d05aa21b6ff2751bffc35afc45b08"
+  },
+  "arm_order_seed": 20261204,
+  "arm_order": {
+    "pilot-1": [
+      "A",
+      "B"
+    ],
+    "pilot-2": [
+      "B",
+      "A"
+    ],
+    "pilot-3": [
+      "A",
+      "B"
+    ],
+    "pilot-4": [
+      "B",
+      "A"
+    ],
+    "pilot-5": [
+      "B",
+      "A"
+    ],
+    "pilot-6": [
+      "B",
+      "A"
+    ],
+    "pilot-7": [
+      "B",
+      "A"
+    ],
+    "pilot-8": [
+      "B",
+      "A"
+    ]
+  },
+  "models": {
+    "coder": "claude-sonnet-5-5",
+    "reviewer": "claude-opus-5-5",
+    "precision_judge": "claude-opus-5-5"
+  },
+  "profile": "profiles/claude-only-v1.json",
+  "budgets_usd": {
+    "coder": 3.0,
+    "reviewer": 2.0,
+    "precision_judge": 1.0
+  },
+  "timeouts_seconds": {
+    "coder": 1800,
+    "reviewer": 900
+  },
+  "deviations_from_protocol": [
+    "Issues are pilot runtime tasks (#281-#288) with runnable acceptance tests, not an external backlog. Chosen because the protocol needs runnable acceptance, and they are real gaps from the open review.",
+    "No correction cycles are run. Each arm gets one coder attempt, so the correction-cycles measure is recorded as 0 for every run.",
+    "Hit conditions are stored as the search tool displayed them, which may truncate long text. The frozen JSON is the exact input used.",
+    "Issues 5 and 7 share a query, and issues 6 and 8 share a query. Each issue freezes its own hits file.",
+    "The protocol's blind precision judge is used on citations only. Acceptance review sees the same packet in both arms."
+  ]
+}

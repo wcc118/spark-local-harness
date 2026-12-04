@@ -1,0 +1,40 @@
+{
+  "query": "worker completion acknowledgement run record",
+  "hits": [
+    {
+      "id": "memory:1dad670d88132a83314ce9eaecdabe21",
+      "title": "Worker completion requires settled terminal evidence, not just inference",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Source code and incident issue inspected at revision 9db6a38."
+    },
+    {
+      "id": "memory:fca0fb7a73ac0d5288085920bad16c54",
+      "title": "Telemetry incompleteness in codex-local-harness historical runs.jsonl",
+      "status": "active",
+      "project": "codex-local-harness",
+      "conditions": "Historical snapshot before issue217 worker completion; establishes telemetry incompleteness only."
+    },
+    {
+      "id": "memory:66610bfc2b04abfedb03f2cecab2146d",
+      "title": "OpenFOAM archive completion not guaranteed: Run timed out",
+      "status": "active",
+      "project": "wcc118/openfoam",
+      "conditions": "Documentation-only first-flow evidence archive."
+    },
+    {
+      "id": "memory:f713849b374d336bc0c27f3cd9d8d434",
+      "title": "/tmp access failure: stage OpenFOAM input artifacts for workers",
+      "status": "active",
+      "project": "wcc118/openfoam",
+      "conditions": "Installed codex-local-coder qwen-code isolated checkout runtime on Spark; worker failure acknowledged."
+    },
+    {
+      "id": "memory:3eb67700192efc984ab8244a30cc9e4e",
+      "title": "Isolated workers need explicit MCP config, not just registration",
+      "status": "active",
+      "project": "wcc118/codex-local-harness",
+      "conditions": "Installed OpenCode 1.18.21 and Qwen Code native worker. Policy resolution verified on host."
+    }
+  ]
+}
