@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from codex_local_harness import claude_runtime as cr
+
+PROFILE = Path(__file__).resolve().parents[1] / "profiles" / "claude-only-v1.json"
+
+STUB = """#!{python}
+import json, os, pathlib, sys, time
+pathlib.Path(os.environ["STUB_LOG"]).write_text(
+    json.dumps({{"argv": sys.argv[1:], "stdin": sys.stdin.read()}})
+)
+mode = os.environ.get("STUB_MODE", "ok")
+ok = {{"type": "result", "subtype": "success", "is_error": False, "result": "done",
+      "session_id": "sess-1", "num_turns": 2, "total_cost_usd": 0.01}}
+if mode == "ok":
+    print(json.dumps(ok))
+elif mode == "write":
+    pathlib.Path("changed.txt").write_text("x")
+    print(json.dumps(ok))
+elif mode == "error":
+    print(json.dumps({{"subtype": "error_max_budget_usd", "is_error": True, "result": "",
+                      "session_id": "sess-2", "num_turns": 1, "total_cost_usd": 3.0}}))
+    sys.exit(1)
+elif mode == "malformed":
+    print("not json")
+elif mode == "sleep":
+    time.sleep(30)
+"""
+
+
+def _spec(name: str = "coder", **overrides) -> cr.RoleSpec:
+    base = dict(
+        name=name,
+        model="claude-sonnet-5-5",
+        authority="test",
+        allowed_tools=("Read", "Edit", "Bash(git status:*)"),
+        disallowed_tools=("Bash(gh:*)",),
+        max_budget_usd=1.0,
+        timeout_seconds=20,
+        may_write_checkout=True,
+    )
+    base.update(overrides)
+    return cr.RoleSpec(**base)
+
+
+@pytest.fixture()
+def checkout(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.email=t@example.invalid", "-c", "user.name=t"]
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "a.txt").write_text("hello\n")
+    subprocess.run(git + ["add", "a.txt"], check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "init"], check=True)
+    return repo
+
+
+@pytest.fixture()
+def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    path = tmp_path / "fake-claude"
+    path.write_text(STUB.format(python=sys.executable))
+    path.chmod(0o755)
+    monkeypatch.setenv("STUB_LOG", str(tmp_path / "stub-log.json"))
+    return path
+
+
+def _stub_log(tmp_path: Path) -> dict:
+    return json.loads((tmp_path / "stub-log.json").read_text())
+
+
+# --- profile and command construction -------------------------------------
+
+def test_real_profile_loads_all_roles_with_expected_models():
+    specs = cr.load_profile(PROFILE)
+    assert set(specs) == set(cr.REQUIRED_ROLES)
+    assert specs["coder"].model == "claude-sonnet-5-5"
+    assert specs["reviewer"].model == "claude-opus-5-5"
+    assert specs["investigator"].model == "claude-haiku-5-5"
+
+
+def test_read_only_roles_have_no_write_tools_in_real_profile():
+    specs = cr.load_profile(PROFILE)
+    for name in ("reviewer", "investigator"):
+        assert not specs[name].may_write_checkout
+        assert not cr.WRITE_TOOLS.intersection(specs[name].allowed_tools)
+
+
+def test_profile_rejects_write_tool_on_read_only_role(tmp_path: Path):
+    data = json.loads(PROFILE.read_text())
+    data["roles"]["reviewer"]["allowed_tools"].append("Edit")
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="read-only role reviewer"):
+        cr.load_profile(bad)
+
+
+def test_profile_rejects_missing_role(tmp_path: Path):
+    data = json.loads(PROFILE.read_text())
+    del data["roles"]["investigator"]
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="missing roles: investigator"):
+        cr.load_profile(bad)
+
+
+def test_build_command_is_headless_bounded_and_tool_scoped():
+    argv = cr.build_command(_spec(), claude_bin="/bin/claude")
+    assert argv[0] == "/bin/claude"
+    assert argv[1] == "-p"
+    assert argv[argv.index("--model") + 1] == "claude-sonnet-5-5"
+    assert argv[argv.index("--output-format") + 1] == "json"
+    assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
+    assert argv[argv.index("--max-budget-usd") + 1] == "1.00"
+    assert "--no-session-persistence" in argv
+    allowed = argv[argv.index("--allowedTools") + 1:argv.index("--disallowedTools")]
+    assert allowed == ["Read", "Edit", "Bash(git status:*)"]
+    assert argv[argv.index("--disallowedTools") + 1] == "Bash(gh:*)"
+
+
+# --- run behaviour ---------------------------------------------------------
+
+def test_dirty_checkout_is_refused_before_any_model_call(checkout, stub, tmp_path):
+    (checkout / "untracked.txt").write_text("x")
+    result = cr.run_role(_spec(), checkout, "task", tmp_path / "run",
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_CONTRACT
+    assert result.status == "dirty-checkout"
+    assert not (tmp_path / "stub-log.json").exists()
+
+
+def test_successful_run_records_normalized_summary(checkout, stub, tmp_path):
+    run_dir = tmp_path / "run"
+    result = cr.run_role(_spec(), checkout, "implement X", run_dir,
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_OK
+    assert result.status == "success"
+    assert result.session_id == "sess-1"
+    assert result.num_turns == 2
+    assert result.cost_usd == pytest.approx(0.01)
+    assert result.result_text == "done"
+    summary = json.loads((run_dir / "summary.json").read_text())
+    assert summary["exit_code"] == 0
+    assert "result_text" not in summary  # no prompt or output content in health records
+    log = _stub_log(tmp_path)
+    assert log["stdin"] == "implement X"
+    assert "--permission-mode" in log["argv"]
+
+
+def test_model_error_is_reported_as_failure(checkout, stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "error")
+    result = cr.run_role(_spec(), checkout, "task", tmp_path / "run",
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_FAILED
+    assert result.status == "error_max_budget_usd"
+    assert result.cost_usd == pytest.approx(3.0)
+
+
+def test_malformed_output_is_a_contract_failure(checkout, stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "malformed")
+    result = cr.run_role(_spec(), checkout, "task", tmp_path / "run",
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_CONTRACT
+    assert result.status == "malformed-output"
+
+
+def test_read_only_role_that_changes_checkout_is_rejected(checkout, stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "write")
+    spec = _spec("reviewer", may_write_checkout=False)
+    result = cr.run_role(spec, checkout, "review", tmp_path / "run",
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_CONTRACT
+    assert result.status == "read-only-role-changed-checkout"
+
+
+def test_writing_role_may_change_checkout(checkout, stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "write")
+    result = cr.run_role(_spec("coder"), checkout, "task", tmp_path / "run",
+                         claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_OK
+
+
+def test_timeout_is_reported_as_timeout(checkout, stub, tmp_path, monkeypatch):
+    monkeypatch.setenv("STUB_MODE", "sleep")
+    result = cr.run_role(_spec(timeout_seconds=1), checkout, "task",
+                         tmp_path / "run", claude_bin=str(stub))
+    assert result.exit_code == cr.EXIT_TIMEOUT
+    assert result.status == "timeout"
+
+
+def test_cli_main_returns_run_exit_code(checkout, stub, tmp_path, capsys):
+    packet = tmp_path / "packet.md"
+    packet.write_text("task")
+    profile = tmp_path / "profile.json"
+    profile.write_text(PROFILE.read_text())
+    code = cr.main([
+        "investigator", "--checkout", str(checkout), "--packet", str(packet),
+        "--profile", str(profile), "--run-dir", str(tmp_path / "run"),
+        "--claude-bin", str(stub),
+    ])
+    assert code == cr.EXIT_OK
+    out = json.loads(capsys.readouterr().out)
+    assert out["role"] == "investigator"
+    assert out["model"] == "claude-haiku-5-5"
+
+
+# --- opt-in memory ----------------------------------------------------------
+
+def test_memory_is_off_by_default_in_real_profile():
+    settings = cr.load_memory(PROFILE)
+    assert settings.enabled is False
+    argv = cr.build_command(_spec(), "claude", settings)
+    assert "--mcp-config" not in argv
+    assert not any(t.startswith("mcp__memory__") for t in argv)
+
+
+def test_enabled_memory_adds_mcp_config_tools_and_search_preamble(checkout, stub, tmp_path):
+    mcp = tmp_path / "mcp.json"
+    mcp.write_text("{}")
+    settings = cr.MemorySettings(enabled=True, mcp_config=mcp)
+    argv = cr.build_command(_spec(), str(stub), settings)
+    assert argv[argv.index("--mcp-config") + 1] == str(mcp)
+    allowed = argv[argv.index("--allowedTools") + 1:argv.index("--disallowedTools")]
+    assert "mcp__memory__search_memory" in allowed
+    result = cr.run_role(_spec(), checkout, "implement X", tmp_path / "run",
+                         claude_bin=str(stub), memory=settings)
+    assert result.exit_code == cr.EXIT_OK
+    assert _stub_log(tmp_path)["stdin"].startswith("Before starting, search shared memory")
+    assert _stub_log(tmp_path)["stdin"].endswith("implement X")
+
+
+def test_memory_enabled_without_config_is_rejected(tmp_path):
+    p = tmp_path / "p.json"
+    p.write_text(json.dumps({"memory": {"enabled": True, "mcp_config": None}}))
+    with pytest.raises(ValueError, match="no mcp_config"):
+        cr.load_memory(p)

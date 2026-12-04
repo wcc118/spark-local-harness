@@ -1,0 +1,120 @@
+{
+  "name": "claude-only-v1",
+  "status": "draft-unqualified",
+  "runtime": "claude-code-headless",
+  "baseline": "codex-led-v4",
+  "objective": {
+    "primary": "maximize accepted-issue quality per run within Claude plan limits",
+    "final_gate": "same issue set run under codex-led-v4 and claude-only-v1 with identical acceptance criteria"
+  },
+  "governance": {
+    "architecture_steward": "claude-code",
+    "merge_authority": "orchestrator-as-recorded-in-AGENTS.md",
+    "worker_merge_authority": false,
+    "worker_publication_authority": false,
+    "telemetry_mutates_policy": false
+  },
+  "roles": {
+    "coder": {
+      "model": "claude-sonnet-5-5",
+      "authority": "bounded-implementation",
+      "may_write_checkout": true,
+      "allowed_tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(python3 -m pytest:*)",
+        "Bash(pytest:*)"
+      ],
+      "disallowed_tools": [
+        "Bash(git commit:*)",
+        "Bash(git push:*)",
+        "Bash(gh:*)",
+        "Bash(rm:*)"
+      ],
+      "max_budget_usd": 3.0,
+      "timeout_seconds": 1800
+    },
+    "reviewer": {
+      "model": "claude-opus-5-5",
+      "authority": "review-verdict-only",
+      "may_write_checkout": false,
+      "allowed_tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git log:*)",
+        "Bash(git show:*)",
+        "Bash(python3 -m pytest:*)"
+      ],
+      "disallowed_tools": [
+        "Edit",
+        "Write",
+        "Bash(git commit:*)",
+        "Bash(git push:*)",
+        "Bash(gh:*)",
+        "Bash(rm:*)"
+      ],
+      "max_budget_usd": 2.0,
+      "timeout_seconds": 900
+    },
+    "test_designer": {
+      "model": "claude-opus-5-5",
+      "authority": "test-authoring-from-criteria-only",
+      "may_write_checkout": true,
+      "allowed_tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write"
+      ],
+      "disallowed_tools": [
+        "Bash",
+        "Bash(gh:*)",
+        "Bash(git push:*)"
+      ],
+      "max_budget_usd": 2.0,
+      "timeout_seconds": 900
+    },
+    "investigator": {
+      "model": "claude-haiku-5-5",
+      "authority": "advisory-read-only",
+      "may_write_checkout": false,
+      "allowed_tools": [
+        "Read",
+        "Grep",
+        "Glob"
+      ],
+      "disallowed_tools": [
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "max_budget_usd": 0.5,
+      "timeout_seconds": 300
+    }
+  },
+  "health": {
+    "stores_prompt_content": false,
+    "records": [
+      "exit_code",
+      "status",
+      "model",
+      "session_id",
+      "num_turns",
+      "cost_usd"
+    ]
+  },
+  "memory": {
+    "enabled": false,
+    "mcp_config": null,
+    "note": "Enable only after a frontier memory identity is approved; the memory service does not mint one today."
+  }
+}
