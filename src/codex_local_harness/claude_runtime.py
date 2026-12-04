@@ -246,6 +246,8 @@ def run_role(
     runner: Runner = subprocess.run,
 ) -> RunResult:
     run_dir.mkdir(parents=True, exist_ok=True)
+    # The child runs inside the checkout, so every path it receives must be absolute.
+    checkout = Path(checkout).resolve()
     if memory and memory.enabled:
         packet_text = MEMORY_PREAMBLE + packet_text
     (run_dir / "packet.md").write_text(packet_text, encoding="utf-8")

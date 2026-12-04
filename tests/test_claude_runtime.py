@@ -422,3 +422,21 @@ def test_child_environment_without_src_leaves_pythonpath_alone(checkout, tmp_pat
     monkeypatch.delenv("PYTHONPATH", raising=False)
     cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
     assert "PYTHONPATH" not in seen["env"] or seen["env"]["PYTHONPATH"] == ""
+
+
+def test_relative_checkout_gives_absolute_pythonpath(checkout, tmp_path, monkeypatch):
+    (checkout / "src").mkdir()
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        seen["cwd"] = kwargs["cwd"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.chdir(checkout.parent)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    cr.run_role(_spec(), Path(checkout.name), "task", tmp_path / "run",
+                claude_bin="claude", runner=runner)
+    assert Path(seen["env"]["PYTHONPATH"]).is_absolute()
+    assert seen["env"]["PYTHONPATH"] == str(checkout.resolve() / "src")
+    assert Path(seen["cwd"]).is_absolute()
