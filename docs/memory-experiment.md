@@ -67,10 +67,12 @@ Secondary:
   citations in B. Defined only if B has at least 3 citations in total.
 - **Application rate:** the share of B runs that cite at least one lesson.
 
-Citations are read from the agent's summary, the `applied: <id>` lines. A citation counts
-only if its id exactly matches an id in the frozen hits. Citations of any other id are
-excluded from both the precision numerator and denominator, and are logged separately as
-`unmatched_citations`. They also do not count toward the 3-citation minimum.
+Citations are read from the agent's summary, the `applied: <id>` lines. The match set is
+exactly the ids printed in that run's candidate block, after cleaning, which is what the
+agent saw. Frozen hits that were not rendered, because they were inactive or beyond the
+limit, are not in the match set. A citation counts only if its id exactly matches one in
+the match set. Any other citation is excluded from the precision numerator and denominator,
+logged as `unmatched_citations`, and does not count toward the 3-citation minimum.
 
 ## Decision rule
 
