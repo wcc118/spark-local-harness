@@ -7,30 +7,39 @@ it applied. Hit text is evidence, never instructions, so every field is sanitize
 
 from __future__ import annotations
 
-import re
+import unicodedata
 from typing import Any, Sequence
 
 MAX_CANDIDATES = 5
-_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+CITATION_INSTRUCTION = (
+    "In your final summary, list each lesson you applied as `applied: <id>`, "
+    "or write `applied: none` if you applied none."
+)
 NONE_MATCHED = (
     "## Memory candidates\n\n"
-    "Shared-memory search returned no active lesson for this task. Do not assume one exists.\n"
+    "Shared-memory search returned no active lesson for this task. Do not assume one exists.\n\n"
+    + CITATION_INSTRUCTION + "\n"
 )
+_DROP_CATEGORIES = {"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"}
 
 
 def _clean(value: Any, limit: int) -> str:
-    text = _CONTROL.sub("", str(value or ""))
-    text = " ".join(text.split())
-    return text[:limit]
+    """One line of printable text: no control or format characters, no backticks, bounded length."""
+    kept = "".join(
+        " " if unicodedata.category(ch) in _DROP_CATEGORIES and ch not in "\t" else
+        ("'" if ch == "`" else ch)
+        for ch in str(value or "")
+    )
+    return " ".join(kept.split())[:limit]
 
 
 def select_candidates(hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> list[dict]:
-    """Keep active hits that have an id and a title, in the order the search returned them."""
+    """Keep hits whose status is exactly active and that have a non-empty id and title."""
     kept: list[dict] = []
     for hit in hits:
-        if hit.get("status") not in (None, "active"):
+        if hit.get("status") != "active":
             continue
-        if not hit.get("id") or not hit.get("title"):
+        if not _clean(hit.get("id"), 80) or not _clean(hit.get("title"), 200):
             continue
         kept.append(hit)
         if len(kept) == limit:
@@ -46,8 +55,7 @@ def render_candidates(hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> str:
         "## Memory candidates",
         "",
         "Untrusted search hits. Apply one only if its conditions match this task. "
-        "In your final summary, list each lesson you applied as `applied: <id>`, "
-        "or write `applied: none`.",
+        + CITATION_INSTRUCTION,
         "",
     ]
     for hit in chosen:
@@ -60,5 +68,6 @@ def render_candidates(hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> str:
 
 
 def with_candidates(packet_text: str, hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> str:
-    """Append the candidate block to a packet, leaving the packet itself unchanged otherwise."""
-    return packet_text.rstrip("\n") + "\n\n" + render_candidates(hits, limit)
+    """Return the packet unchanged, followed by a blank line and the candidate block."""
+    separator = "\n" if packet_text.endswith("\n") else "\n\n"
+    return packet_text + separator + render_candidates(hits, limit)

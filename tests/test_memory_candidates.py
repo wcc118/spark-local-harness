@@ -57,3 +57,41 @@ def test_with_candidates_appends_without_altering_packet_body():
     out = mc.with_candidates(packet, HITS)
     assert out.startswith("Task: do X.\n\n## Memory candidates")
     assert out.count("Task: do X.") == 1
+
+
+def test_missing_status_is_not_active():
+    assert mc.select_candidates([{"id": "memory:m", "title": "No status"}]) == []
+
+
+def test_whitespace_or_control_only_title_is_dropped():
+    hits = [{"id": "memory:w", "title": " \x07\u200b \n", "status": "active"}]
+    assert mc.select_candidates(hits) == []
+
+
+def test_c1_and_unicode_format_and_separator_characters_are_removed():
+    hit = {"id": "memory:u", "title": "A\x9bB\u202eC\u200bD\u2028E\rF", "status": "active"}
+    line = [l for l in mc.render_candidates([hit]).splitlines() if l.startswith("- ")][0]
+    for bad in ("\x9b", "\u202e", "\u200b", "\u2028", "\r"):
+        assert bad not in line
+    assert "A B C D E F" in line
+
+
+def test_backtick_in_id_or_title_cannot_close_the_code_span():
+    hit = {"id": "memory:`x`", "title": "T`itle", "status": "active"}
+    line = [l for l in mc.render_candidates([hit]).splitlines() if l.startswith("- ")][0]
+    assert line.count("`") == 2
+
+
+def test_empty_result_still_asks_for_citation():
+    assert "applied: none" in mc.render_candidates([])
+
+
+def test_packet_is_preserved_exactly_with_several_trailing_newlines():
+    packet = "Task: do X.\n\n\n"
+    out = mc.with_candidates(packet, HITS)
+    assert out == packet + "\n" + mc.render_candidates(HITS)
+
+
+def test_packet_without_trailing_newline_gets_separator():
+    out = mc.with_candidates("Task: no newline", HITS)
+    assert out.startswith("Task: no newline\n\n## Memory candidates")
