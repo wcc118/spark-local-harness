@@ -278,9 +278,10 @@ def test_reviewer_with_multiple_verdicts_uses_last_and_is_ambiguous(
     result, summary, run_dir = _review(checkout, stub, tmp_path, monkeypatch, text)
     assert result.exit_code == cr.EXIT_CONTRACT
     assert result.status == "ambiguous-verdict"
-    assert result.verdict == "REQUEST_CHANGES"
-    assert summary["verdict"] == "REQUEST_CHANGES"
-    assert summary["findings"] == last["findings"]
+    # Not approvable: no verdict or findings are exposed; both candidates stay on record.
+    assert result.verdict is None
+    assert summary["verdict"] is None
+    assert summary["findings"] is None
     recorded = json.loads((run_dir / "verdict.json").read_text())
     assert recorded["candidates"] == [first, last]
 
@@ -344,3 +345,26 @@ def test_memory_preamble_tools_are_all_allowed_when_memory_enabled(tmp_path):
     for tool in ("mcp__memory__search_memory", "mcp__memory__get_memory",
                  "mcp__memory__record_memory_use"):
         assert tool in allowed
+
+
+def test_ambiguous_verdict_never_exposes_a_verdict_even_when_last_is_approve(tmp_path):
+    text = ('{"verdict": "REQUEST_CHANGES", "findings": []}\n'
+            '{"verdict": "APPROVE", "findings": []}')
+    parsed = cr.extract_verdict(text)
+    assert parsed.status == "ambiguous-verdict"
+    captured = {}
+
+    def finish(code, status, **extra):
+        captured.update(code=code, status=status, **extra)
+        return captured
+
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    cr._finish_verdict(parsed, run_dir, finish, {})
+    assert captured["code"] == cr.EXIT_CONTRACT
+    assert captured["status"] == "ambiguous-verdict"
+    assert captured["verdict"] is None
+    assert captured["findings"] is None
+    record = json.loads((run_dir / "verdict.json").read_text())
+    assert record["verdict"] is None
+    assert [c["verdict"] for c in record["candidates"]] == ["REQUEST_CHANGES", "APPROVE"]

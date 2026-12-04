@@ -305,16 +305,18 @@ def _finish_verdict(
         json.dumps({
             "status": parsed.status,
             "reason": parsed.reason,
-            "verdict": parsed.verdict,
-            "findings": parsed.findings,
+            # Only an ok outcome exposes a verdict; candidates are kept for audit either way.
+            "verdict": parsed.verdict if parsed.status == "ok" else None,
+            "findings": parsed.findings if parsed.status == "ok" else None,
             "candidates": parsed.candidates,
         }, indent=2) + "\n",
         encoding="utf-8",
     )
-    extra = dict(extra, verdict=parsed.verdict, findings=parsed.findings)
     if parsed.status == "ok":
+        extra = dict(extra, verdict=parsed.verdict, findings=parsed.findings)
         return finish(EXIT_OK, "success", **extra)
-    # Malformed and ambiguous verdicts are never treated as approval.
+    # Malformed and ambiguous verdicts are never treated as approval and expose no verdict.
+    extra = dict(extra, verdict=None, findings=None)
     return finish(EXIT_CONTRACT, parsed.status, **extra)
 
 
