@@ -246,6 +246,8 @@ def run_role(
     runner: Runner = subprocess.run,
 ) -> RunResult:
     run_dir.mkdir(parents=True, exist_ok=True)
+    # The child runs inside the checkout, so every path it receives must be absolute.
+    checkout = Path(checkout).resolve()
     if memory and memory.enabled:
         packet_text = MEMORY_PREAMBLE + packet_text
     (run_dir / "packet.md").write_text(packet_text, encoding="utf-8")
@@ -280,8 +282,14 @@ def run_role(
         return finish(EXIT_CONTRACT, "dirty-checkout")
 
     argv = build_command(spec, claude_bin, memory)
+    # Make `python3 -m pytest` work without an env prefix: the allowlist matches the bare command.
+    src_dir = checkout / "src"
+    inherited = os.environ.get("PYTHONPATH", "")
+    pythonpath = str(src_dir) + (os.pathsep + inherited if inherited else "") if src_dir.is_dir() else inherited
     # Keep the checkout clean: test runs must not leave bytecode or pytest cache behind.
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTEST_ADDOPTS="-p no:cacheprovider")
+    if pythonpath:
+        env["PYTHONPATH"] = pythonpath
     try:
         proc = runner(
             argv, input=packet_text, cwd=str(checkout), env=env,

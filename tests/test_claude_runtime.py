@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -396,3 +397,47 @@ def test_mixed_candidates_report_ambiguous_even_when_last_is_invalid():
     parsed = cr.extract_verdict(text)
     assert parsed.status == "ambiguous-verdict"
     assert parsed.verdict is None
+
+
+def test_child_environment_puts_checkout_src_on_pythonpath(checkout, tmp_path, monkeypatch):
+    (checkout / "src").mkdir()
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.setenv("PYTHONPATH", "/opt/extra")
+    cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
+    assert seen["env"]["PYTHONPATH"] == f"{checkout.resolve() / 'src'}{os.pathsep}/opt/extra"
+    assert seen["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
+
+
+def test_child_environment_without_src_leaves_pythonpath_alone(checkout, tmp_path, monkeypatch):
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    cr.run_role(_spec(), checkout, "task", tmp_path / "run", claude_bin="claude", runner=runner)
+    assert "PYTHONPATH" not in seen["env"] or seen["env"]["PYTHONPATH"] == ""
+
+
+def test_relative_checkout_gives_absolute_pythonpath(checkout, tmp_path, monkeypatch):
+    (checkout / "src").mkdir()
+    seen = {}
+
+    def runner(argv, **kwargs):
+        seen["env"] = kwargs["env"]
+        seen["cwd"] = kwargs["cwd"]
+        return subprocess.CompletedProcess(argv, 0, stdout='{"is_error": false, "result": "ok"}', stderr="")
+
+    monkeypatch.chdir(checkout.parent)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    cr.run_role(_spec(), Path(checkout.name), "task", tmp_path / "run",
+                claude_bin="claude", runner=runner)
+    assert Path(seen["env"]["PYTHONPATH"]).is_absolute()
+    assert seen["env"]["PYTHONPATH"] == str(checkout.resolve() / "src")
+    assert Path(seen["cwd"]).is_absolute()
