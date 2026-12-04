@@ -13,7 +13,8 @@ Before any run in version 1, commit the following at one SHA and record that SHA
 - this protocol file;
 - the list of 8 issue numbers, with their acceptance criteria and base commits;
 - the random seed used for arm order;
-- the search query for each issue.
+- the search query for each issue;
+- the model, profile, budget and timeout used for both arms.
 
 Every run record must cite the freeze SHA. A run without it, or made before it, is invalid
 and does not count toward any measure.
@@ -66,8 +67,10 @@ Secondary:
   citations in B. Defined only if B has at least 3 citations in total.
 - **Application rate:** the share of B runs that cite at least one lesson.
 
-Citations are read from the agent's summary, the `applied: <id>` lines. An agent claim is
-not counted as an application unless the citation names an id that was in the frozen hits.
+Citations are read from the agent's summary, the `applied: <id>` lines. A citation counts
+only if its id exactly matches an id in the frozen hits. Citations of any other id are
+excluded from both the precision numerator and denominator, and are logged separately as
+`unmatched_citations`. They also do not count toward the 3-citation minimum.
 
 ## Decision rule
 

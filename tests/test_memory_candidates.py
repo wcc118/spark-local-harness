@@ -95,3 +95,14 @@ def test_packet_is_preserved_exactly_with_several_trailing_newlines():
 def test_packet_without_trailing_newline_gets_separator():
     out = mc.with_candidates("Task: no newline", HITS)
     assert out.startswith("Task: no newline\n\n## Memory candidates")
+
+
+def test_full_long_id_is_rendered_so_citations_can_match_it():
+    long_id = "memory:" + "a" * 120
+    line = [l for l in mc.render_candidates([{"id": long_id, "title": "T", "status": "active"}]).splitlines() if l.startswith("- ")][0]
+    assert f"`{long_id}`" in line
+
+
+def test_control_only_conditions_print_no_empty_label():
+    hit = {"id": "memory:c", "title": "T", "status": "active", "conditions": "\x07\u200b"}
+    assert "conditions:" not in mc.render_candidates([hit])

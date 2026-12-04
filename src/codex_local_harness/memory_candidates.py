@@ -39,7 +39,7 @@ def select_candidates(hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> list
     for hit in hits:
         if hit.get("status") != "active":
             continue
-        if not _clean(hit.get("id"), 80) or not _clean(hit.get("title"), 200):
+        if not _clean(hit.get("id"), 200) or not _clean(hit.get("title"), 200):
             continue
         kept.append(hit)
         if len(kept) == limit:
@@ -59,11 +59,13 @@ def render_candidates(hits: Sequence[dict], limit: int = MAX_CANDIDATES) -> str:
         "",
     ]
     for hit in chosen:
-        lines.append(f"- `{_clean(hit['id'], 80)}` {_clean(hit['title'], 200)}")
-        if hit.get("conditions"):
-            lines.append(f"  - conditions: {_clean(hit['conditions'], 400)}")
-        if hit.get("project"):
-            lines.append(f"  - project: {_clean(hit['project'], 120)}")
+        lines.append(f"- `{_clean(hit['id'], 200)}` {_clean(hit['title'], 200)}")
+        conditions = _clean(hit.get("conditions"), 400)
+        if conditions:
+            lines.append(f"  - conditions: {conditions}")
+        project = _clean(hit.get("project"), 120)
+        if project:
+            lines.append(f"  - project: {project}")
     return "\n".join(lines) + "\n"
 
 
